@@ -1,0 +1,27 @@
+[project]
+name = "fraud-lab"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "confluent-kafka>=2.16.2,<3",
+    "pydantic>=2.14.4,<3",
+    "temporalio>=1.38.0,<2",
+]
+
+[project.scripts]
+generate = "fraud_lab.generator:main"
+consume = "fraud_lab.consumer:main"
+audit = "fraud_lab.audit:main"
+temporal-worker = "fraud_lab.temporal.worker:main"
+alert-bridge = "fraud_lab.temporal.bridge:main"
+decide = "fraud_lab.temporal.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fraud_lab"]

@@ -1,0 +1,113 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  labels:
+    strimzi.io/cluster: fraud
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+        kraftMetadata: shared
+  jvmOptions:
+    -Xms: 512m
+    -Xmx: 512m
+  # The limit exceeds the heap because Kafka also uses off-heap memory and the
+  # page cache.
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 1536Mi
+---
+# Brokers 1 and 2. They store data but are not controllers: this cluster has a
+# static controller quorum, which cannot grow while it is running.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: broker
+  labels:
+    strimzi.io/cluster: fraud
+spec:
+  replicas: 2
+  roles:
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+  jvmOptions:
+    -Xms: 512m
+    -Xmx: 512m
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      memory: 1Gi
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: fraud
+spec:
+  kafka:
+    version: 4.4.0
+    metadataVersion: 4.4-IV2
+    listeners:
+      # For pods inside the cluster.
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+      # For the laptop. The broker must advertise an address the laptop can
+      # reach, so it advertises the port that minikube publishes on loopback.
+      - name: external
+        port: 9094
+        type: nodeport
+        tls: false
+        configuration:
+          bootstrap:
+            nodePort: 30094
+          brokers:
+            - broker: 0
+              nodePort: 30095
+              advertisedHost: 127.0.0.1
+              advertisedPort: 30095
+            # Published by "make broker-ports" rather than by minikube.
+            - broker: 1
+              nodePort: 30096
+              advertisedHost: 127.0.0.1
+              advertisedPort: 30096
+            - broker: 2
+              nodePort: 30097
+              advertisedHost: 127.0.0.1
+              advertisedPort: 30097
+    config:
+      # A mistyped topic name should fail instead of creating a new topic.
+      auto.create.topics.enable: false
+      # Three copies, and a write needs two of them to succeed. One broker can
+      # therefore fail without losing data or blocking writes.
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+  entityOperator:
+    topicOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 384Mi

@@ -1,0 +1,49 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: transactions
+  labels:
+    strimzi.io/cluster: fraud
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: 86400000
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: fraud-alerts
+  labels:
+    strimzi.io/cluster: fraud
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: 86400000
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: transactions-dlq
+  labels:
+    strimzi.io/cluster: fraud
+spec:
+  partitions: 3
+  replicas: 3
+  config:
+    retention.ms: 604800000
+---
+# Compacted topic: Kafka keeps the latest value for each rule key forever,
+# so a newly started Flink job always loads the current active rules.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: fraud-rules
+  labels:
+    strimzi.io/cluster: fraud
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    cleanup.policy: compact

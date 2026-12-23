@@ -1,0 +1,8 @@
+import os
+
+BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:30094")
+TRANSACTIONS_TOPIC = "transactions"
+ALERTS_TOPIC = "fraud-alerts"
+SCENARIO_HEADER = "scenario"
+TEMPORAL_ADDRESS = os.getenv("TEMPORAL_ADDRESS", "127.0.0.1:7233")
+TEMPORAL_TASK_QUEUE = "fraud-cases"
